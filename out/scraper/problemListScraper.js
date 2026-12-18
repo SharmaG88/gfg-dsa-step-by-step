@@ -184,7 +184,45 @@ function matchesTopicTag(tags, topicName) {
  * only triggered the first time the user expands that topic in the
  * sidebar (and then cached).
  */
+// GfG's /explore/dsa-step-by-step page no longer loads
+// /api/vr/problems/?..., so the page scrape finds nothing. Ask the public problems
+// API for the topic directly; fall back to the old page scrape if that returns nothing.
+async function fetchProblemsViaApi(topicName) {
+    const problems = [];
+    const seen = new Set();
+    let pagesLoaded = 0;
+    for (let pageNumber = 1; pageNumber <= 60; pageNumber++) {
+        const url = 'https://practiceapi.geeksforgeeks.org/api/vr/problems/?pageMode=explore&sortBy=submissions' +
+            `&page=${pageNumber}&category=${encodeURIComponent(topicName)}`;
+        const payload = await (0, node_fetch_1.default)(url, {
+            headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
+        }).then((response) => response.ok ? response.json() : null).catch(() => null);
+        const results = payload?.results ?? [];
+        if (results.length === 0)
+            break;
+        pagesLoaded = pageNumber;
+        for (const result of results) {
+            if (!result?.problem_name || !result?.problem_url || seen.has(result.problem_url))
+                continue;
+            seen.add(result.problem_url);
+            problems.push({
+                id: slugFromUrl(result.problem_url),
+                title: result.problem_name,
+                url: result.problem_url,
+                difficulty: KNOWN_DIFFICULTIES.find((d) => d.toLowerCase() === String(result.difficulty ?? '').toLowerCase()) ?? 'Easy',
+                tags: [topicName],
+                accuracyPercent: typeof result.accuracy === 'string' ? parseFloat(result.accuracy.replace('%', '')) : undefined
+            });
+        }
+        if (results.length < 30)
+            break;
+    }
+    return { problems, pagesLoaded };
+}
 async function fetchProblemsForTopic(topicName, maxPages, expectedCount = Number.POSITIVE_INFINITY) {
+    const viaApi = await fetchProblemsViaApi(topicName).catch(() => ({ problems: [], pagesLoaded: 0 }));
+    if (viaApi.problems.length > 0)
+        return viaApi;
     return (0, browserManager_1.withPage)(async (page) => {
         const problemData = new Map();
         const categoryProblemData = new Map();
