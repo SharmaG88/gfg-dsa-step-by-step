@@ -86,6 +86,11 @@
 				"icon": "$(link-external)"
 			},
 			{
+				"command": "gfgPractice.openOnLeetCode",
+				"title": "GFG: Open Matching LeetCode Problem with My Code",
+				"icon": "$(link-external)"
+			},
+			{
 				"command": "gfgPractice.markSolved",
 				"title": "GFG: Mark as Solved"
 			},
@@ -213,6 +218,11 @@
 					"command": "gfgPractice.openInBrowser",
 					"when": "view == gfgPracticeProblems && viewItem =~ /^problem/",
 					"group": "3_open@1"
+				},
+				{
+					"command": "gfgPractice.openOnLeetCode",
+					"when": "view == gfgPracticeProblems && viewItem =~ /^problem/",
+					"group": "3_open@2"
 				}
 			],
 			"editor/title": [
@@ -225,6 +235,11 @@
 					"command": "gfgPractice.openInBrowser",
 					"when": "gfgPractice.hasActiveProblem",
 					"group": "navigation@2"
+				},
+				{
+					"command": "gfgPractice.openOnLeetCode",
+					"when": "gfgPractice.hasActiveProblem",
+					"group": "navigation@3"
 				}
 			],
 			"commandPalette": [

@@ -50,6 +50,7 @@ const gfgApi_1 = require("./scraper/gfgApi");
 const sanitize_1 = require("./scraper/sanitize");
 const types_1 = require("./types");
 const browserHelper = require("./practice/browserHelper");
+const leetcodeMapper_1 = require("./runner/leetcodeMapper");
 const LABEL = 'GfG DSA';
 const CASES_KEY = 'gfgPractice.cases';
 const FALLBACK_LANGUAGES = [
@@ -69,7 +70,7 @@ const CASE_HINTS = {
 function registerCommands(deps) {
     const { context, tree } = deps;
     deps.panels.stateProvider = (problem, language) => panelState(deps, problem, language);
-    context.subscriptions.push(vscode.commands.registerCommand('gfgPractice.refresh', () => refreshTopicList(deps)), vscode.commands.registerCommand('gfgPractice.filterByDifficulty', () => filterByDifficulty(deps)), vscode.commands.registerCommand('gfgPractice.search', () => searchProblems(deps)), vscode.commands.registerCommand('gfgPractice.clearFilters', () => clearFilters(deps)), vscode.commands.registerCommand('gfgPractice.setStatusFilter', () => setStatusFilter(deps)), vscode.commands.registerCommand('gfgPractice.openProblem', (summary) => openProblem(deps, summary)), vscode.commands.registerCommand('gfgPractice.runSample', (arg) => runSampleCommand(deps, arg)), vscode.commands.registerCommand('gfgPractice.openInBrowser', (arg) => openInBrowserCommand(deps, arg)), vscode.commands.registerCommand('gfgPractice.markSolved', (arg) => markSolvedCommand(deps, arg, true)), vscode.commands.registerCommand('gfgPractice.markUnsolved', (arg) => markSolvedCommand(deps, arg, false)), vscode.commands.registerCommand('gfgPractice.pickLanguage', (arg) => pickLanguageCommand(deps, arg)), vscode.commands.registerCommand('gfgPractice.toggleFavorite', (arg) => toggleFavoriteCommand(deps, arg)), vscode.commands.registerCommand('gfgPractice.addFavorite', (arg) => toggleFavoriteCommand(deps, arg, true)), vscode.commands.registerCommand('gfgPractice.removeFavorite', (arg) => toggleFavoriteCommand(deps, arg, false)), browserHelper.registerSetupCommand(vscode, context, 'gfgPractice', LABEL), deps.progress.onDidChange(() => pushStateToPanels(deps)));
+    context.subscriptions.push(vscode.commands.registerCommand('gfgPractice.refresh', () => refreshTopicList(deps)), vscode.commands.registerCommand('gfgPractice.filterByDifficulty', () => filterByDifficulty(deps)), vscode.commands.registerCommand('gfgPractice.search', () => searchProblems(deps)), vscode.commands.registerCommand('gfgPractice.clearFilters', () => clearFilters(deps)), vscode.commands.registerCommand('gfgPractice.setStatusFilter', () => setStatusFilter(deps)), vscode.commands.registerCommand('gfgPractice.openProblem', (summary) => openProblem(deps, summary)), vscode.commands.registerCommand('gfgPractice.runSample', (arg) => runSampleCommand(deps, arg)), vscode.commands.registerCommand('gfgPractice.openInBrowser', (arg) => openInBrowserCommand(deps, arg)), vscode.commands.registerCommand('gfgPractice.openOnLeetCode', (arg) => openOnLeetCodeCommand(deps, arg)), vscode.commands.registerCommand('gfgPractice.markSolved', (arg) => markSolvedCommand(deps, arg, true)), vscode.commands.registerCommand('gfgPractice.markUnsolved', (arg) => markSolvedCommand(deps, arg, false)), vscode.commands.registerCommand('gfgPractice.pickLanguage', (arg) => pickLanguageCommand(deps, arg)), vscode.commands.registerCommand('gfgPractice.toggleFavorite', (arg) => toggleFavoriteCommand(deps, arg)), vscode.commands.registerCommand('gfgPractice.addFavorite', (arg) => toggleFavoriteCommand(deps, arg, true)), vscode.commands.registerCommand('gfgPractice.removeFavorite', (arg) => toggleFavoriteCommand(deps, arg, false)), browserHelper.registerSetupCommand(vscode, context, 'gfgPractice', LABEL), deps.progress.onDidChange(() => pushStateToPanels(deps)));
     void tree;
 }
 async function refreshTopicList(deps) {
@@ -455,6 +456,9 @@ async function handlePanelAction(deps, problem, language, filePath, action) {
         case 'openInBrowser':
             await openOnGfg(deps, problem, language, filePath);
             break;
+        case 'openOnLeetCode':
+            await openOnLeetCode(deps, problem, language, filePath);
+            break;
         case 'markSolved':
             await setSolved(deps, problem, true);
             vscode.window.showInformationMessage(`Marked "${problem.title}" as solved locally.`);
@@ -586,6 +590,56 @@ async function openInBrowserCommand(deps, arg) {
     // From the sidebar the clicked problem may not be the one in the editor: only send code that belongs to it.
     const sameProblem = resolved && resolved.problem.id === target.id;
     await openOnGfg(deps, sameProblem ? resolved.problem : target, sameProblem ? resolved.language : undefined, sameProblem ? resolved.filePath : undefined);
+}
+async function resolveLeetCodeUrl(problem, filePath) {
+    const match = (0, leetcodeMapper_1.findLeetCodeMatch)(problem);
+    if (match?.url)
+        return match.url;
+    if (filePath) {
+        try {
+            const text = await fs.promises.readFile(filePath, 'utf-8');
+            const m = /https?:\/\/leetcode\.com\/problems\/[a-z0-9-]+\/?/i.exec(text);
+            if (m)
+                return m[0].endsWith('/') ? m[0] : `${m[0]}/`;
+        }
+        catch {
+            // ignore missing/unreadable file
+        }
+    }
+    return null;
+}
+/** Copies the submission code and opens the matching LeetCode problem; the browser helper pastes it when installed. */
+async function openOnLeetCode(deps, problem, language, filePath) {
+    let code = null;
+    if (filePath) {
+        await vscode.workspace.saveAll(false);
+        const fullCode = await fs.promises.readFile(filePath, 'utf-8');
+        code = (0, solutionFiles_1.extractSubmissionCode)(fullCode, language, problem);
+    }
+    const lcUrl = await resolveLeetCodeUrl(problem, filePath);
+    if (!lcUrl) {
+        vscode.window.showWarningMessage(`GfG DSA: no matching LeetCode problem found for "${problem?.title || problem?.id || 'this problem'}".`);
+        return;
+    }
+    await browserHelper.openOnSite(vscode, deps.context, {
+        url: lcUrl,
+        code,
+        language,
+        siteName: 'LeetCode',
+        configSection: 'gfgPractice',
+        commandPrefix: 'gfgPractice',
+        label: LABEL
+    });
+}
+async function openOnLeetCodeCommand(deps, arg) {
+    const resolved = resolveFromActiveEditorOrArg(deps, arg);
+    const target = arg?.problem ?? resolved?.problem;
+    if (!target) {
+        vscode.window.showWarningMessage('GfG DSA: could not determine which problem to open.');
+        return;
+    }
+    const sameProblem = resolved && resolved.problem.id === target.id;
+    await openOnLeetCode(deps, sameProblem ? resolved.problem : target, sameProblem ? resolved.language : undefined, sameProblem ? resolved.filePath : undefined);
 }
 async function markSolvedCommand(deps, arg, solved) {
     const problem = arg?.problem ?? resolveFromActiveEditorOrArg(deps, arg)?.problem;

@@ -225,6 +225,10 @@ const RUNS = {
   clearFilters: { check: () => assert.deepStrictEqual(app.tree.filter, { difficulties: [], tags: [], status: "any", searchText: "" }) },
   runSample: { check: () => assert.ok(app.panel(PROBLEMS.scaledSum).posted.some((m) => m.type === "cases:result")) },
   openInBrowser: { check: () => assert.match(state.opened.pop(), /scaled-sum-9001\/1#dsa-paste=/) },
+  openOnLeetCode: {
+    args: () => [{ problem: { id: 'trapping-rain-water-1587115621', title: 'Trapping Rain Water', url: 'https://www.geeksforgeeks.org/problems/trapping-rain-water-1587115621/1' } }],
+    check: () => assert.strictEqual(state.opened.pop(), 'https://leetcode.com/problems/trapping-rain-water/')
+  },
   markSolved: { check: () => assert.strictEqual(app.readStorage("gfg-practice-progress.json")["scaled-sum-9001"].status, "solved") },
   markUnsolved: { check: () => assert.strictEqual(app.readStorage("gfg-practice-progress.json")["scaled-sum-9001"].status, "attempted") },
   pickLanguage: { pick: (items) => items.find((i) => i.id === "python"), check: () => assert.match(app.activeFile(), /\.py$/) },

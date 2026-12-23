@@ -187,6 +187,7 @@ class ProblemPanelManager {
   <div class="actions">
     <button id="runBtn" type="button">▶ Run all test cases</button>
     <button id="openBtn" class="secondary" type="button" title="Opens the problem in the practice browser with your code already in the editor">↗ Open on GfG with my code pasted</button>
+    ${lcMatch ? '<button id="openLcBtn" class="secondary" type="button" title="Opens the matching LeetCode problem in the browser with your code copied and auto-pasted">↗ Open on LeetCode with my code pasted</button>' : ''}
     <button id="solvedBtn" class="secondary" type="button"></button>
     <button id="sessionBtn" class="secondary" type="button" title="Timed practice session: N problems in M minutes">◎ Session</button>
   </div>
@@ -220,6 +221,7 @@ class ProblemPanelManager {
   // Runs what is in the boxes right now (an edit may not have been saved yet).
   $('runBtn').addEventListener('click', () => (window.dsaTestCases ? window.dsaTestCases.runAll() : vscode.postMessage({ type: 'run' })));
   $('openBtn').addEventListener('click', () => vscode.postMessage({ type: 'openInBrowser' }));
+  $('openLcBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'openOnLeetCode' }));
   $('solvedBtn').addEventListener('click', () => vscode.postMessage({ type: view.status === 'solved' ? 'markUnsolved' : 'markSolved' }));
   $('starBtn').addEventListener('click', () => vscode.postMessage({ type: 'toggleFavorite' }));
   $('timerBadge').addEventListener('click', () => vscode.postMessage({ type: 'toggleTimer' }));
