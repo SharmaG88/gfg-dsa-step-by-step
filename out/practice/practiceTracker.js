@@ -79,6 +79,8 @@ class PracticeTracker {
     this.configSection = options.configSection;
     this.commandPrefix = options.commandPrefix;
     this.label = options.label;
+    this.shortPrefix = options.shortPrefix !== undefined ? options.shortPrefix : "";
+    this.startButtonText = options.startButtonText || "$(target) Session";
     this.countHint = options.countHint || "Problems you mark solved or pass count towards it.";
     this.timerFeature = options.timer !== false;
     this.now = options.now || (() => Date.now());
@@ -489,7 +491,7 @@ class PracticeTracker {
     if (this.active && this.timerEnabled) {
       const running = this.isRunning();
       const icon = running ? "$(watch)" : "$(debug-pause)";
-      this.timerItem.text = `${icon} ${formatClock(this.getSeconds(this.active.id))}`;
+      this.timerItem.text = `${icon} ${this.shortPrefix}${formatClock(this.getSeconds(this.active.id))}`;
       const state = running ? "running" : this.autoPaused ? "paused (no activity)" : "paused";
       this.timerItem.tooltip = `${this.label} timer - ${this.active.title}\n${state}. Click to pause, resume or reset.`;
       this.timerItem.show();
@@ -499,7 +501,7 @@ class PracticeTracker {
     // Session
     if (!this.session) {
       if (this.config("session.showStartButton", true) !== false) {
-        this.sessionItem.text = "$(target) Session";
+        this.sessionItem.text = this.startButtonText;
         this.sessionItem.tooltip = `${this.label}: start a timed practice session (N problems in M minutes)`;
         this.sessionItem.color = undefined;
         this.sessionItem.backgroundColor = undefined;
@@ -513,7 +515,7 @@ class PracticeTracker {
     const pace = this.sessionPace();
     const solved = s.solved.length;
     const timeText = pace.timeUp ? "time up" : `${formatClock(pace.remainingSec)} left`;
-    this.sessionItem.text = `$(target) ${solved}/${s.target} ${progressBar(solved, s.target)} ${timeText}`;
+    this.sessionItem.text = `$(target) ${this.shortPrefix}${solved}/${s.target} ${progressBar(solved, s.target)} ${timeText}`;
     if (pace.level === "green") {
       this.sessionItem.color = new vscode.ThemeColor("charts.green");
       this.sessionItem.backgroundColor = undefined;

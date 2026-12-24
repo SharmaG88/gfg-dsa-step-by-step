@@ -82,7 +82,7 @@ async function activate(context) {
         statusBar.text = `$(check) GfG DSA: ${solvedCount} solved`;
         statusBar.show();
     };
-    const tracker = (0, practiceTracker_1.createPracticeTracker)(context, { configSection: 'gfgPractice', commandPrefix: 'gfgPractice', label: 'GfG DSA', priority: 48 });
+    const tracker = (0, practiceTracker_1.createPracticeTracker)(context, { configSection: 'gfgPractice', commandPrefix: 'gfgPractice', label: 'GfG DSA', shortPrefix: 'GfG ', startButtonText: '$(target) GfG Session', priority: 48 });
     const deps = { context, cache, progress, tree, panels, registry, tracker };
     const syncActiveContext = (editor) => {
         const filePath = editor?.document?.uri?.scheme === 'file' ? editor.document.uri.fsPath : undefined;
