@@ -218,6 +218,9 @@ const RUNS = {
       assert.ok(app.readStorage("gfg-practice-cache.json").topics.items.some((t) => t.name === "TopicA" && t.problemCount === 3));
     }
   },
+  syncSolved: {
+    check: () => assert.ok(state.messages.some((m) => /checked \d+ problems/.test(m.text)))
+  },
   openProblem: { args: () => [summaryOf(PROBLEMS.scaledSum)], check: () => assert.match(app.activeFile(), /scaled-sum-9001/) },
   filterByDifficulty: { pick: (items) => [items[2]], check: () => assert.deepStrictEqual(app.tree.filter.difficulties, ["Easy"]) },
   search: { inputs: ["scaled"], check: () => assert.strictEqual(app.tree.filter.searchText, "scaled") },
@@ -227,6 +230,15 @@ const RUNS = {
   openInBrowser: { check: () => assert.match(state.opened.pop(), /scaled-sum-9001\/1#dsa-paste=/) },
   openOnLeetCode: {
     args: () => [{ problem: { id: 'trapping-rain-water-1587115621', title: 'Trapping Rain Water', url: 'https://www.geeksforgeeks.org/problems/trapping-rain-water-1587115621/1' } }],
+    check: () => assert.strictEqual(state.opened.pop(), 'https://leetcode.com/problems/trapping-rain-water/')
+  },
+  openOnTuf: {
+    args: () => [{ problem: { id: 'trapping-rain-water-1587115621', title: 'Trapping Rain Water', url: 'https://www.geeksforgeeks.org/problems/trapping-rain-water-1587115621/1' } }],
+    check: () => assert.match(state.opened.pop(), /^https:\/\/takeuforward\.org\//)
+  },
+  quickOpenPlatform: {
+    args: () => [{ problem: { id: 'trapping-rain-water-1587115621', title: 'Trapping Rain Water', url: 'https://www.geeksforgeeks.org/problems/trapping-rain-water-1587115621/1' } }],
+    pick: (items) => items.find((i) => i.label === 'LeetCode'),
     check: () => assert.strictEqual(state.opened.pop(), 'https://leetcode.com/problems/trapping-rain-water/')
   },
   markSolved: { check: () => assert.strictEqual(app.readStorage("gfg-practice-progress.json")["scaled-sum-9001"].status, "solved") },
@@ -262,7 +274,7 @@ for (const [name, { args = () => [], pick, inputs = [], answer, before, check }]
 test("cancelled pickers and commands without a problem do nothing but explain", async () => {
   await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(path.join(app.folder, "../notes.md")));
   const progress = app.readStorage("gfg-practice-progress.json");
-  for (const name of Object.keys(RUNS).filter((n) => n !== "refresh" && n !== "setupBrowserHelper")) await app.run(name);
+  for (const name of Object.keys(RUNS).filter((n) => n !== "refresh" && n !== "setupBrowserHelper" && n !== "syncSolved")) await app.run(name);
   assert.deepStrictEqual(app.readStorage("gfg-practice-progress.json"), progress);
   assert.strictEqual(app.tracker.getSession(), null);
 });

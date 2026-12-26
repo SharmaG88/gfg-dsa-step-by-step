@@ -23,7 +23,9 @@
 		"Other",
 		"Education"
 	],
-	"activationEvents": [],
+	"activationEvents": [
+		"onStartupFinished"
+	],
 	"main": "./out/extension.js",
 	"scripts": {
 		"test": "node test/run-all.js"
@@ -51,6 +53,11 @@
 				"command": "gfgPractice.refresh",
 				"title": "GFG: Refresh Topic List",
 				"icon": "$(refresh)"
+			},
+			{
+				"command": "gfgPractice.syncSolved",
+				"title": "GFG: Compare & Mark Solved Problems",
+				"icon": "$(check-all)"
 			},
 			{
 				"command": "gfgPractice.openProblem",
@@ -89,6 +96,15 @@
 				"command": "gfgPractice.openOnLeetCode",
 				"title": "GFG: Open Matching LeetCode Problem with My Code",
 				"icon": "$(link-external)"
+			},
+			{
+				"command": "gfgPractice.openOnTuf",
+				"title": "GFG: Open Matching TUF Problem with My Code",
+				"icon": "$(link-external)"
+			},
+			{
+				"command": "gfgPractice.quickOpenPlatform",
+				"title": "GFG: Open on Platform (Quick Pick if Multiple)"
 			},
 			{
 				"command": "gfgPractice.markSolved",
@@ -153,6 +169,24 @@
 				"key": "ctrl+alt+r",
 				"mac": "cmd+alt+r",
 				"when": "editorTextFocus && gfgPractice.hasActiveProblem"
+			},
+			{
+				"command": "gfgPractice.openInBrowser",
+				"key": "ctrl+alt+g",
+				"mac": "cmd+alt+g",
+				"when": "editorTextFocus && gfgPractice.hasActiveProblem"
+			},
+			{
+				"command": "gfgPractice.openOnLeetCode",
+				"key": "ctrl+alt+l",
+				"mac": "cmd+alt+l",
+				"when": "editorTextFocus && gfgPractice.hasActiveProblem"
+			},
+			{
+				"command": "gfgPractice.openOnTuf",
+				"key": "ctrl+alt+t",
+				"mac": "cmd+alt+t",
+				"when": "editorTextFocus && gfgPractice.hasActiveProblem"
 			}
 		],
 		"menus": {
@@ -181,6 +215,11 @@
 					"command": "gfgPractice.startSession",
 					"when": "view == gfgPracticeProblems",
 					"group": "navigation@5"
+				},
+				{
+					"command": "gfgPractice.syncSolved",
+					"when": "view == gfgPracticeProblems",
+					"group": "navigation@6"
 				}
 			],
 			"view/item/context": [
@@ -340,6 +379,16 @@
 					"type": "boolean",
 					"default": true,
 					"description": "Show a \"Start session\" button in the status bar when no practice session is running."
+				},
+				"gfgPractice.leetcodeUsername": {
+					"type": "string",
+					"default": "",
+					"description": "Optional LeetCode username used when comparing solved submissions against GfG problems."
+				},
+				"gfgPractice.gfgUsername": {
+					"type": "string",
+					"default": "",
+					"description": "Optional GeeksforGeeks handle used when syncing solved submissions."
 				}
 			}
 		}

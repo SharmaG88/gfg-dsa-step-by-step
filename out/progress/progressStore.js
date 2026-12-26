@@ -88,6 +88,23 @@ class ProgressStore {
         this.entries[problemId] = { ...existing, status: 'solved', markedSolvedAt: Date.now() };
         await this.persist();
     }
+    async markManySolved(problemIds) {
+        const now = Date.now();
+        let changed = 0;
+        for (const problemId of problemIds || []) {
+            if (!problemId)
+                continue;
+            const existing = this.get(problemId);
+            if (existing.status === 'solved')
+                continue;
+            this.entries[problemId] = { ...existing, status: 'solved', markedSolvedAt: now };
+            changed += 1;
+        }
+        if (changed > 0) {
+            await this.persist();
+        }
+        return changed;
+    }
     async markUnsolved(problemId) {
         const existing = this.get(problemId);
         this.entries[problemId] = { ...existing, status: 'attempted', markedSolvedAt: undefined };
